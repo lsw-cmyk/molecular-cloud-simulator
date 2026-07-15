@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>성간 분자구름 진화 상태 시뮬레이터</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>성간 분자구름 진화 상태 시뮬레이터</h1>
+      <p>분자구름이 시간에 따라 수축·분열·분산되는 과정을 영상처럼 반복 재생하고 그래프로 분석합니다.</p>
+    </div>
+    <div class="badge">Earth Science Simulation</div>
+  </header>
+
+  <div class="grid">
+    <aside class="panel controls">
+      <h2>분자구름 조건 설정</h2>
+
+      <div class="control">
+        <div class="labelrow"><label>구름 질량</label><span class="value" id="massVal"></span></div>
+        <input id="mass" type="range" min="10" max="2000" step="10" value="500">
+      </div>
+      <div class="control">
+        <div class="labelrow"><label>구름 반지름</label><span class="value" id="radiusVal"></span></div>
+        <input id="radius" type="range" min="0.2" max="8" step="0.1" value="2.5">
+      </div>
+      <div class="control">
+        <div class="labelrow"><label>온도</label><span class="value" id="tempVal"></span></div>
+        <input id="temp" type="range" min="5" max="80" step="1" value="12">
+      </div>
+      <div class="control">
+        <div class="labelrow"><label>난류 속도</label><span class="value" id="turbVal"></span></div>
+        <input id="turb" type="range" min="0" max="3" step="0.05" value="0.45">
+      </div>
+      <div class="control">
+        <div class="labelrow"><label>자기장 세기</label><span class="value" id="magVal"></span></div>
+        <input id="mag" type="range" min="0" max="120" step="2" value="18">
+      </div>
+
+      <div class="presets">
+        <button data-preset="collapse">단일 원시별</button>
+        <button data-preset="fragment">난류성 분열</button>
+        <button data-preset="stable">안정 유지</button>
+        <button data-preset="turbulent">난류 분산</button>
+        <button data-preset="magnetic">자기적 지지</button>
+        <button data-preset="warmMassive">고온·대질량 붕괴</button>
+      </div>
+      <button class="primary" id="restart">시뮬레이션 다시 실행</button>
+
+      <div class="mini-note">
+        이 앱은 실제 분자구름을 단순화한 교육용 모델입니다. 진스 질량과 비리얼 계수를 이용해 안정 유지, 느린 수축, 원시별 형성, 난류성 분열, 난류 분산, 자기적 지지 상태를 판정합니다.
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="hero">
+        <div class="panel sim">
+          <canvas id="spaceCanvas"></canvas>
+        </div>
+        <div class="panel status">
+          <div>
+            <div id="stateLabel" class="badge">계산 중</div>
+            <div id="resultTitle" class="result-title">-</div>
+            <div id="reason" class="reason"></div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span>평균 밀도</span><b id="densityMetric">-</b></div>
+            <div class="metric"><span>열적 / 유효 진스 질량</span><b id="jeansMetric">-</b></div>
+            <div class="metric"><span>비리얼 계수 α</span><b id="virialMetric">-</b></div>
+            <div class="metric"><span>자유낙하 시간</span><b id="ffMetric">-</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel timeline-panel">
+  <h3>시간에 따른 분자구름 진화 재생</h3>
+  <p class="reason">현재 조건에서 분자구름이 어떻게 변하는지 압축된 시간축으로 재생합니다. 마지막 단계까지 도달하면 처음부터 자동 반복됩니다.</p>
+  <div class="timeline-grid">
+    <div class="timeline-controls">
+      <div class="control">
+        <div class="labelrow"><label>재생 속도</label><span class="value" id="speedVal">1.0×</span></div>
+        <input id="playSpeed" type="range" min="0.5" max="3" step="0.1" value="1">
+      </div>
+      <div class="control">
+        <div class="labelrow"><label>전체 재생 시간</label><span class="value" id="durationVal">18초</span></div>
+        <input id="playDuration" type="range" min="8" max="30" step="1" value="18">
+      </div>
+      <div class="timeline-buttons">
+        <button class="primary" id="playPause">일시정지</button>
+        <button id="restartTimeline">처음부터</button>
+        <button id="toggleLoop">반복: 켜짐</button>
+      </div>
+      <div class="progress-track"><div id="timelineProgress" class="progress-fill"></div></div>
+      <div class="score"><span>진화 진행도</span><strong id="timelinePercent">0%</strong></div>
+    </div>
+    <div>
+      <div class="stage-box">
+        <span class="badge" id="stageIndex">1단계</span>
+        <b id="stageTitle">초기 분자구름</b>
+        <p id="stageDescription">입자들이 넓게 퍼져 있으며 중력과 내부 지지력이 경쟁합니다.</p>
+      </div>
+      <div class="timeline-stats">
+        <div class="timeline-stat"><span>상대 반지름</span><b id="radiusStage">1.00</b></div>
+        <div class="timeline-stat"><span>상대 중심 밀도</span><b id="densityStage">1.00</b></div>
+        <div class="timeline-stat"><span>예상 최종 상태</span><b id="finalStage">-</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+      <section class="charts">
+        <div class="panel chart-card">
+          <div class="chart-head"><h3>시간에 따른 중심 밀도</h3><span>붕괴 시 급증</span></div>
+          <canvas id="timeChart" class="chart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <div class="chart-head"><h3>온도에 따른 진스 질량</h3><span>수평선: 현재 구름 질량</span></div>
+          <canvas id="tempChart" class="chart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <div class="chart-head"><h3>밀도에 따른 진스 질량</h3><span>로그 축 사용</span></div>
+          <canvas id="densityChart" class="chart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <div class="chart-head"><h3>온도–밀도 붕괴 영역도</h3><span>밝을수록 붕괴 가능성 큼</span></div>
+          <canvas id="heatChart" class="chart"></canvas>
+        </div>
+      </section>
+<section class="panel analysis">
+        <h3>자동 그래프 분석</h3>
+        <ul id="analysisList"></ul>
+        <div class="formula">
+          핵심 판정: M/M<sub>J,eff</sub>, α<sub>vir</sub>, 난류 속도, 자기장 세기를 함께 비교해 최종 진화 상태를 구분한다.
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer>단위: M☉(태양질량), pc(파섹), K, km/s, μG · HTML5 Canvas 기반</footer>
+</div>
+
+  <script src="script.js"></script>
+</body>
+</html>
